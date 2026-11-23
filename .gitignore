@@ -1,0 +1,31 @@
+# окружение и секреты
+.env
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+.coverage
+coverage.xml
+htmlcov/
+report-*.xml
+
+# артефакты сборки, выгрузки и резервные копии - производные данные
+dist/
+exchange/rezultaty_proverki.csv
+exchange/journals/
+backup/
+*.bak
+
+# 1С: информационная база собирается скриптом 1c/build.sh
+1c/base/
+1c/build/
+*.1CD
+
+# схемы и скриншоты для отчёта
+docs/
+
+.DS_Store
+.idea/
