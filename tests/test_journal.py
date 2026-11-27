@@ -162,6 +162,16 @@ def test_dumps_and_loads_keep_only_journal_fields():
 
 
 @settings(max_examples=60, deadline=None)
+@given(st.lists(st.dictionaries(st.text(min_size=1, max_size=8), st.integers() | st.text(max_size=10),
+                                max_size=3), min_size=1, max_size=6))
+def test_any_journal_roundtrips_through_text(datas):
+    j = Journal(KEY, users=USERS)
+    for i, d in enumerate(datas):
+        j.append("eng", "config", d, f"2026-12-01T08:00:{i:02d}")
+    assert verify(loads(j.dumps()), KEY) == []
+
+
+@settings(max_examples=60, deadline=None)
 @given(st.integers(min_value=0, max_value=4), st.sampled_from(["ts", "actor", "action", "data", "seq"]))
 def test_any_single_field_change_is_detected(index, fld):
     e = copy.deepcopy(make())

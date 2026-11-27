@@ -70,7 +70,8 @@ def dumps(entries):
 
 
 def loads(text):
-    return [json.loads(line) for line in text.splitlines() if line.strip()]
+    """Строки делятся только по \n: splitlines() режет и по символам U+0085, U+2028 внутри данных JSON."""
+    return [json.loads(line) for line in text.split("\n") if line.strip()]
 
 
 @dataclass(frozen=True)
