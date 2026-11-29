@@ -129,8 +129,8 @@ GO
 
 -- Контрольные точки: подписанная ссылка на последнюю запись целого журнала. Удаление «хвоста»
 -- журнала цепочка не замечает, контрольная точка - замечает.
-IF OBJECT_ID(N'dbo.checkpoint') IS NULL
-CREATE TABLE dbo.checkpoint (
+IF OBJECT_ID(N'dbo.journal_checkpoint') IS NULL
+CREATE TABLE dbo.journal_checkpoint (
     id              INT IDENTITY PRIMARY KEY,
     device_id       INT NOT NULL REFERENCES dbo.device (id),
     seq             INT NOT NULL,
