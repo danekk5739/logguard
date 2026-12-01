@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Проверка целостности{% endblock %}
+{% block content %}
+<h1>Проверка целостности журналов</h1>
+<div class="two">
+<div class="card">
+  <h2>Запустить проверку</h2>
+  <p class="muted">Для каждой записи проверяется: номер по порядку, ссылка на предыдущую запись, контрольная сумма HMAC-SHA256, метка времени (не раньше предыдущей, не из будущего, верный формат), право автора на действие и совпадение с контрольной точкой прошлой проверки.</p>
+  <form method="post" action="/verify">
+    <div class="checks">{% for d in devices %}<label class="chk"><input type="checkbox" name="device" value="{{ d.code }}"> <code>{{ d.code }}</code> {{ d.name }}</label>{% endfor %}</div>
+    <p class="muted note">Ничего не отмечено — проверяются все журналы.</p>
+    <button>Проверить</button>
+  </form>
+</div>
+<div class="card">
+  <h2>История проверок</h2>
+  <table>
+    <tr><th>№</th><th>Начата</th><th class="num">Журналов</th><th class="num">Записей</th><th class="num">Нарушено журналов</th><th class="num">Нарушений</th></tr>
+    {% for v in vers %}<tr><td><a href="/verifications/{{ v.id }}">№{{ v.id }}</a></td><td>{{ v.started_at|local }}</td><td class="num">{{ v.devices }}</td>
+      <td class="num">{{ v.entries }}</td><td class="num {{ 'err' if v.broken }}">{{ v.broken }}</td><td class="num {{ 'err' if v.problems }}">{{ v.problems }}</td></tr>
+    {% else %}<tr><td colspan="6" class="muted">Проверок ещё не было</td></tr>{% endfor %}
+  </table>
+</div>
+</div>
+{% endblock %}

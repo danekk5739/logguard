@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Отчёт{% endblock %}
+{% block content %}
+<h1>Отчёт: записи журналов за период</h1>
+<form class="filters" method="get">
+  <div><label>С</label><input type="date" name="date_from" value="{{ date_from }}"></div>
+  <div><label>По</label><input type="date" name="date_to" value="{{ date_to }}"></div>
+  <div><button>Показать</button></div>
+</form>
+<div class="card">
+  <table>
+    <tr><th>Устройство</th><th class="num">События</th><th class="num">Аварии</th><th class="num">Изменения настроек</th><th class="num">Всего</th></tr>
+    {% for r in rows %}<tr><td><a href="/journal/{{ r.code }}"><code>{{ r.code }}</code></a> {{ r.name }}</td><td class="num">{{ r.event or 0 }}</td>
+      <td class="num {{ 'err' if r.alarm }}">{{ r.alarm or 0 }}</td><td class="num">{{ r.config or 0 }}</td><td class="num"><b>{{ r.total }}</b></td></tr>{% endfor %}
+    <tr class="total"><td>Итого</td><td class="num">{{ totals.event }}</td><td class="num">{{ totals.alarm }}</td><td class="num">{{ totals.config }}</td><td class="num">{{ totals.total }}</td></tr>
+  </table>
+</div>
+{% endblock %}

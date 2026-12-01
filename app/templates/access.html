@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Права доступа{% endblock %}
+{% block content %}
+<h1>Права доступа</h1>
+<div class="two">
+<div class="card">
+  <h2>Права ролей на запись в журнал</h2>
+  <table>
+    <tr><th>Роль</th>{% for k, v in actions.items() %}<th class="c">{{ v }}</th>{% endfor %}</tr>
+    {% for role, allowed in roles.items()|sort %}<tr><td>{{ role|role_ru }} <span class="muted">({{ role }})</span></td>
+      {% for k in actions %}<td class="c">{% if k in allowed %}<span class="badge ok">да</span>{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  </table>
+  <p class="muted note">Читать журналы и запускать проверку могут все роли. Аудитор только читает и проверяет. Права хранятся в таблицах role и role_action базы данных.</p>
+</div>
+<div class="card">
+  <h2>Сотрудники с допуском <span class="muted">(список ведётся в 1С)</span></h2>
+  <table>
+    <tr><th>Логин</th><th>ФИО</th><th>Роль</th><th>Допуск</th><th></th></tr>
+    {% for u in users %}<tr class="{{ '' if u.active else 'off' }}"><td><code>{{ u.login }}</code></td><td>{{ u.full_name }}</td><td>{{ u.role|role_ru }}</td>
+      <td>{% if u.active %}<span class="badge ok">есть</span>{% else %}<span class="badge broken">отозван</span>{% endif %}</td>
+      <td><form method="post" action="/access/{{ u.login }}/toggle"><button class="small ghost">{{ 'Отозвать' if u.active else 'Вернуть' }}</button></form></td></tr>
+    {% endfor %}
+  </table>
+  <p class="muted note">Сотрудник без допуска не может писать в журналы; его прежние записи остаются действительными.</p>
+</div>
+</div>
+{% endblock %}

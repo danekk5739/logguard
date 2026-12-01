@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Проверка №{{ v.id }}{% endblock %}
+{% block content %}
+<h1>Проверка №{{ v.id }} <span class="muted">{{ v.started_at|local }}</span></h1>
+<div class="grid">
+  <div class="card kpi"><div class="l">Итог</div><div class="v {{ 'bad' if v.broken else 'ok' }}">{{ 'нарушена целостность' if v.broken else 'журналы целы' }}</div></div>
+  <div class="card kpi"><div class="l">Журналов / записей</div><div class="v">{{ v.devices }} / {{ v.entries }}</div></div>
+  <div class="card kpi"><div class="l">Нарушено журналов</div><div class="v {{ 'bad' if v.broken }}">{{ v.broken }}</div></div>
+  <div class="card kpi"><div class="l">Нарушений</div><div class="v {{ 'bad' if v.problems }}">{{ v.problems }}</div></div>
+</div>
+<div class="card">
+  <h2>По оборудованию</h2>
+  <table>
+    <tr><th>Устройство</th><th class="num">Записей</th><th class="num">Нарушений</th><th>Итог</th><th>Последняя запись</th></tr>
+    {% for c in v.checks %}<tr><td><a href="/journal/{{ c.code }}"><code>{{ c.code }}</code></a> {{ c.name }}</td><td class="num">{{ c.entries }}</td>
+      <td class="num {{ 'err' if c.problems }}">{{ c.problems }}</td>
+      <td>{% if c.problems %}<a class="badge broken" href="?code={{ c.code }}#problems">{{ c.verdict|verdict_ru }}</a>{% else %}<span class="badge {{ c.verdict }}">{{ c.verdict|verdict_ru }}</span>{% endif %}</td>
+      <td>{% if c.head_seq is not none %}№{{ c.head_seq }} <code title="{{ c.head_hash }}">{{ c.head_hash[:16] }}</code>{% else %}–{% endif %}</td></tr>{% endfor %}
+  </table>
+</div>
+<div class="card" id="problems" style="margin-top:16px">
+  <h2>Нарушения {% if code %}<span class="muted">· {{ code }}</span> <a class="small" href="/verifications/{{ v.id }}">все устройства</a>{% endif %}</h2>
+  <table>
+    <tr><th>Устройство</th><th class="num">Запись</th><th>Вид</th><th>Что найдено</th></tr>
+    {% for p in problems %}<tr><td><a href="/journal/{{ p.code }}"><code>{{ p.code }}</code></a></td><td class="num">№{{ p.seq }}</td><td><span class="badge kind">{{ p.kind|kind_ru }}</span></td><td>{{ p.message }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">Нарушений нет: все записи на месте, контрольные суммы и метки времени верны, права соблюдены.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}
