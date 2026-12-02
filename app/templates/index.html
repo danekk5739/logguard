@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Сводка{% endblock %}
+{% block content %}
+<h1>Сводка</h1>
+{% set last = vers[0] if vers else None %}
+<div class="grid">
+  <div class="card kpi"><div class="l">Оборудование</div><div class="v">{{ rows|length }}</div>
+    <div class="s">записей в журналах: {{ entries }}</div></div>
+  <div class="card kpi"><div class="l">Последняя проверка</div>
+    {% if last %}<div class="v {{ 'bad' if last.broken else 'ok' }}">{% if last.broken %}нарушений {{ last.problems }}{% else %}журналы целы{% endif %}</div>
+    <div class="s"><a href="/verifications/{{ last.id }}">№{{ last.id }}</a>, {{ last.started_at|local }}, журналов {{ last.devices }}</div>
+    {% else %}<div class="v">–</div><div class="s">проверок ещё не было</div>{% endif %}</div>
+  <div class="card kpi"><div class="l">Нарушена целостность</div><div class="v {{ 'bad' if broken else '' }}">{{ broken|length }}</div>
+    <div class="s">{% for b in broken %}<a href="/journal/{{ b.code }}"><code>{{ b.code }}</code></a> {% else %}по последней проверке{% endfor %}</div></div>
+  <div class="card kpi"><div class="l">Отклонено записей</div><div class="v">{{ rejected_count }}</div>
+    <div class="s"><a href="/rejected">причины отказов</a> · допуск у {{ users_active }} из {{ users_total }} сотрудников</div></div>
+</div>
+<div class="card">
+  <div class="head"><h2>Журналы оборудования</h2>
+    <form method="post" action="/verify"><button>Проверить все журналы</button></form></div>
+  <table>
+    <tr><th>Устройство</th><th>Тип</th><th>Участок</th><th class="num">Записей</th><th>Последняя запись</th><th>Целостность</th><th class="num">Контр. точка</th><th></th></tr>
+    {% for d in rows %}
+    <tr><td><a href="/journal/{{ d.code }}"><code>{{ d.code }}</code></a> {{ d.name }}</td><td>{{ d.kind }}</td><td class="muted">{{ d.location or '' }}</td>
+      <td class="num">{{ d.entries }}</td><td class="nowrap">{{ d.last_ts|ts }}</td>
+      <td>{% if d.verdict == 'broken' %}<a class="badge broken" href="/verifications/{{ d.verification_id }}?code={{ d.code }}">нарушена · {{ d.problems }}</a>{% elif d.verdict %}<span class="badge {{ d.verdict }}">{{ d.verdict|verdict_ru }}</span>{% else %}<span class="muted">не проверялся</span>{% endif %}</td>
+      <td class="num">{{ '№%s'|format(d.checkpoint_seq) if d.checkpoint_seq is not none else '–' }}</td>
+      <td><a class="small" href="/journal/{{ d.code }}/export">выгрузить</a></td></tr>
+    {% else %}<tr><td colspan="8" class="muted">Справочник оборудования пуст: загрузите его из 1С</td></tr>{% endfor %}
+  </table>
+</div>
+<div class="two" style="margin-top:16px">
+  <div class="card">
+    <h2>Последние проверки</h2>
+    <table>
+      <tr><th>№</th><th>Начата</th><th class="num">Журналов</th><th class="num">Записей</th><th class="num">Нарушений</th></tr>
+      {% for v in vers %}<tr><td><a href="/verifications/{{ v.id }}">№{{ v.id }}</a></td><td>{{ v.started_at|local }}</td>
+        <td class="num">{{ v.devices }}</td><td class="num">{{ v.entries }}</td><td class="num {{ 'err' if v.problems }}">{{ v.problems }}</td></tr>
+      {% else %}<tr><td colspan="5" class="muted">Проверок ещё не было</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h2>Почему записи не попали в журнал</h2>
+    <table>
+      <tr><th>Причина</th><th class="num">Записей</th></tr>
+      {% for reason, n in rejected.most_common() %}<tr><td>{{ reason }}</td><td class="num">{{ n }}</td></tr>
+      {% else %}<tr><td colspan="2" class="muted">Отказов не было</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

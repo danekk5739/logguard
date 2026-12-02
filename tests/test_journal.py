@@ -76,7 +76,31 @@ def test_inserted_entry_with_guessed_hash_is_found():
     fake = dict(e[1], data={"n": "вставка"})
     e.insert(2, fake)
     problems = audit(e, KEY)
-    assert {"seq", "hash"} <= set(kinds(problems)) and problems[0].index == 2
+    assert {"seq", "hash"} <= set(kinds(problems))
+    assert problems[0].message == "нарушена нумерация: запись 1 после 1 (повтор или перестановка)"
+
+
+def test_deleted_entries_are_reported_once_at_the_gap():
+    """Удаление записи - одно сообщение о разрыве нумерации, а не по сообщению на каждую следующую запись."""
+    e = make(8)
+    del e[2]
+    assert [(p.index, p.kind, p.message) for p in audit(e, KEY)] == [
+        (2, "seq", "нарушена нумерация: пропущена запись 2"), (3, "chain", "обрыв цепочки")]
+    e = make(8)
+    del e[2:4]
+    assert audit(e, KEY)[0].message == "нарушена нумерация: пропущены записи 2-3"
+
+
+def test_checkpoint_survives_deletion_in_the_middle():
+    e = make(6)
+    cp = checkpoint(e, 5)
+    del e[1]
+    assert "checkpoint" not in kinds(audit(e, KEY, checkpoint=cp, device_code="P-101"))
+    cp = checkpoint(make(6), 3)
+    e = make(6)
+    del e[3]
+    last = audit(e, KEY, checkpoint=cp, device_code="P-101")[-1]
+    assert last.message == "нет записи 3, подписанной контрольной точкой"
 
 
 def test_only_tampered_entry_has_wrong_checksum():

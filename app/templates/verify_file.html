@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Проверить файл журнала{% endblock %}
+{% block content %}
+<h1>Проверить файл журнала</h1>
+<div class="two">
+<div class="card">
+  <p class="muted">Журнал, выгруженный с оборудования или из LogGuard (.jsonl: одна запись — одна строка JSON), проверяется без базы данных — нужен только ключ, который хранится на сервере. Так аудитор убеждается, что переданный ему файл не изменён.</p>
+  <form method="post" action="/verify-file" enctype="multipart/form-data" class="stack">
+    <div><label>Устройство, чей это журнал</label><select name="device">{% for c in devices %}<option {{ 'selected' if c == form.device }}>{{ c }}</option>{% endfor %}</select></div>
+    <div><label>Файл журнала</label><input type="file" name="upload" accept=".jsonl,.txt,.json"></div>
+    <div><button>Проверить файл</button></div>
+  </form>
+</div>
+<div class="card">
+  <h2>Результат</h2>
+  {% if not result %}<p class="muted">Выберите файл и нажмите «Проверить файл».</p>
+  {% elif result.error %}<div class="alert">{{ result.error }}</div>
+  {% else %}
+    <p>Файл <b>{{ result.name }}</b>, устройство <code>{{ form.device }}</code>, записей: <b>{{ result.entries }}</b></p>
+    {% if result.problems %}<div class="alert">Целостность нарушена: найдено нарушений — {{ result.problems|length }}</div>
+    <table><tr><th class="num">Запись</th><th>Вид</th><th>Что найдено</th></tr>
+      {% for p in result.problems %}<tr><td class="num">№{{ p.index }}</td><td><span class="badge kind">{{ p.kind|kind_ru }}</span></td><td>{{ p.message }}</td></tr>{% endfor %}</table>
+    {% else %}<div class="okmsg">Журнал цел: цепочка не прервана, все контрольные суммы и метки времени верны.</div>{% endif %}
+  {% endif %}
+</div>
+</div>
+{% endblock %}

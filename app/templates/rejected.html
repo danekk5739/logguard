@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Отклонённые записи{% endblock %}
+{% block content %}
+<h1>Отклонённые записи <span class="muted">— не попали в журнал, сохранены с причиной</span></h1>
+<div class="tabs"><a href="/rejected" class="{{ 'on' if not category }}">Все</a>{% for k, v in categories.items() %}<a href="/rejected?category={{ k }}" class="{{ 'on' if category == k }}">{{ v }} · {{ totals.get(v, 0) }}</a>{% endfor %}</div>
+<div class="card">
+  <table>
+    <tr><th>Когда</th><th>Источник</th><th>Устройство</th><th>Автор</th><th>Причина</th><th>Запись</th></tr>
+    {% for r in rows %}<tr><td class="nowrap">{{ r.created_at|local }}</td><td>{{ r.source }}</td><td><code>{{ r.device_code or '' }}</code></td><td>{{ r.actor or '' }}</td>
+      <td><span class="badge kind">{{ r.category|category_ru }}</span><div class="reason">{{ r.reason }}</div></td><td><code class="raw">{{ r.raw }}</code></td></tr>
+    {% else %}<tr><td colspan="6" class="muted">Отклонённых записей нет</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

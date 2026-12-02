@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Журналы{% endblock %} · LogGuard</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="top">
+  <div class="brand">LogGuard <span>контроль целостности журналов оборудования</span></div>
+  <nav>
+    <a href="/" class="{{ 'on' if active in ('index', 'journal') }}">Сводка</a>
+    <a href="/verify" class="{{ 'on' if active in ('verify', 'verification') }}">Проверка целостности</a>
+    <a href="/verify-file" class="{{ 'on' if active == 'verify_file' }}">Проверить файл</a>
+    <a href="/access" class="{{ 'on' if active == 'access' }}">Права доступа</a>
+    <a href="/report" class="{{ 'on' if active == 'report' }}">Отчёт</a>
+    <a href="/rejected" class="{{ 'on' if active == 'rejected' }}">Отклонённые записи</a>
+    <a href="/docs">API</a>
+  </nav>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

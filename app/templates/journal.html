@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Журнал {{ device.code }}{% endblock %}
+{% block content %}
+<h1>Журнал <code class="big">{{ device.code }}</code> <span class="muted">{{ device.name }} · {{ device.kind }}{% if device.location %} · {{ device.location }}{% endif %}</span></h1>
+<div class="tabs">{% for c in devices %}<a href="/journal/{{ c }}" class="{{ 'on' if c == device.code }}">{{ c }}</a>{% endfor %}</div>
+{% if written is not none %}<div class="okmsg">Запись №{{ written }} добавлена в журнал и подписана.</div>{% endif %}
+{% if last.verdict == 'broken' %}<div class="alert">По проверке <a href="/verifications/{{ last.verification_id }}?code={{ device.code }}">№{{ last.verification_id }}</a> целостность журнала нарушена: найдено нарушений — {{ last.problems }}. Записи с нарушениями отмечены красным.</div>
+{% elif last.verdict == 'ok' %}<div class="okmsg">По проверке №{{ last.verification_id }} журнал цел. Контрольная точка — запись №{{ last.checkpoint_seq }}.</div>{% endif %}
+<div class="two">
+<div class="card">
+  <div class="head"><h2>Записи <span class="muted">({{ total }}, новые сверху{% if total > 200 %}, показаны 200{% endif %})</span></h2>
+    <a class="btn ghost" href="/journal/{{ device.code }}/export">Выгрузить журнал (.jsonl)</a></div>
+  <table class="entries">
+    <tr><th class="num">№</th><th>Время</th><th>Автор</th><th>Действие</th><th>Данные</th><th>Подпись (HMAC)</th></tr>
+    {% for seq, msgs in missing.items() %}<tr class="badrow"><td class="num">{{ seq }}</td><td colspan="5"><b class="err">записи нет в журнале</b>{% for m in msgs %}<div class="err reason">{{ m }}</div>{% endfor %}</td></tr>{% endfor %}
+    {% for e in entries %}
+    <tr class="{{ 'badrow' if e.seq in marks }}"><td class="num">{{ e.seq }}</td><td class="nowrap">{{ e.ts|ts }}</td><td>{{ e.actor }}</td>
+      <td><span class="badge {{ e.action }}">{{ e.action|action_ru }}</span></td><td><code class="raw">{{ e.data|data }}</code>
+      {% for m in marks.get(e.seq, []) %}<div class="err reason">{{ m }}</div>{% endfor %}</td>
+      <td><code title="{{ e.hash }}">{{ e.hash[:12] }}…</code></td></tr>
+    {% else %}<tr><td colspan="6" class="muted">В журнале нет записей</td></tr>{% endfor %}
+  </table>
+</div>
+<div class="card">
+  <h2>Новая запись</h2>
+  {% if errors %}<div class="alert">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <form method="post" action="/journal/{{ device.code }}/add" class="stack">
+    <div><label>Автор (сотрудник с допуском)</label>
+      <select name="actor">{% for u in users %}<option value="{{ u.login }}" {{ 'selected' if u.login == form.actor }}>{{ u.login }} — {{ u.full_name }} ({{ u.role|role_ru }})</option>{% endfor %}</select></div>
+    <div><label>Действие</label>
+      <select name="action">{% for k, v in actions.items() %}<option value="{{ k }}" {{ 'selected' if k == form.action }}>{{ v }} ({{ k }})</option>{% endfor %}</select></div>
+    <div><label>Метка времени оборудования</label><input name="ts" value="{{ form.ts }}"></div>
+    <div><label>Данные (JSON)</label><textarea name="data" rows="3">{{ form.data }}</textarea></div>
+    <div><button>Записать в журнал</button></div>
+  </form>
+  <p class="muted note">Право на запись проверяется по роли: оператор — события и аварии, инженер — ещё и изменение настроек, аудитор — только чтение. Запись подписывается HMAC-SHA256 от предыдущей записи; изменить или удалить её потом нельзя.</p>
+</div>
+</div>
+{% endblock %}
