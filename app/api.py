@@ -204,9 +204,12 @@ def create_app(repo_factory, key, tz_name="Europe/Kaliningrad", now=None, skew_m
                 marks.setdefault(p["seq"], []).append(p["message"])
         form = form or {"actor": users[0].login if users else "", "action": "event", "data": EXAMPLE_DATA,
                         "ts": local_now().isoformat()}
+        present = {e["seq"] for e in entries}
+        missing = {seq: msgs for seq, msgs in sorted(marks.items()) if seq not in present}
         return page(request, "journal.html", device=device, entries=list(reversed(entries))[:200],
                     total=len(entries), users=sorted(users, key=lambda u: u.login), form=form, errors=errors,
-                    written=written, marks=marks, last=last, ver=ver, devices=devices, actions=ACTIONS)
+                    written=written, marks=marks, missing=missing, last=last, ver=ver, devices=devices,
+                    actions=ACTIONS)
 
     @app.get("/journal/{code}")
     def journal_view(request: Request, code: str, written: int | None = None):

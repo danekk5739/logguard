@@ -12,13 +12,13 @@
     <a class="btn ghost" href="/journal/{{ device.code }}/export">Выгрузить журнал (.jsonl)</a></div>
   <table class="entries">
     <tr><th class="num">№</th><th>Время</th><th>Автор</th><th>Действие</th><th>Данные</th><th>Подпись (HMAC)</th></tr>
+    {% for seq, msgs in missing.items() %}<tr class="badrow"><td class="num">{{ seq }}</td><td colspan="5"><b class="err">записи нет в журнале</b>{% for m in msgs %}<div class="err reason">{{ m }}</div>{% endfor %}</td></tr>{% endfor %}
     {% for e in entries %}
     <tr class="{{ 'badrow' if e.seq in marks }}"><td class="num">{{ e.seq }}</td><td class="nowrap">{{ e.ts|ts }}</td><td>{{ e.actor }}</td>
       <td><span class="badge {{ e.action }}">{{ e.action|action_ru }}</span></td><td><code class="raw">{{ e.data|data }}</code>
       {% for m in marks.get(e.seq, []) %}<div class="err reason">{{ m }}</div>{% endfor %}</td>
       <td><code title="{{ e.hash }}">{{ e.hash[:12] }}…</code></td></tr>
     {% else %}<tr><td colspan="6" class="muted">В журнале нет записей</td></tr>{% endfor %}
-    {% for seq, msgs in marks.items() if seq >= total %}<tr class="badrow"><td class="num">{{ seq }}</td><td colspan="5">{% for m in msgs %}<div class="err reason">{{ m }}</div>{% endfor %}</td></tr>{% endfor %}
   </table>
 </div>
 <div class="card">
