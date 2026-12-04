@@ -25,10 +25,11 @@ def read_rows(text, columns):
     if missing:
         raise ValueError("в файле нет колонок: " + ", ".join(missing))
     rows = []
-    for line_no, row in enumerate(reader, start=2):
+    for row in reader:
         if not any((v or "").strip() for k, v in row.items() if k):
             continue
-        rows.append((line_no, {k: (row.get(k) or "") for k in columns}))
+        # номер строки файла берём у читателя: совсем пустые строки он пропускает сам
+        rows.append((reader.line_num, {k: (row.get(k) or "") for k in columns}))
     return rows
 
 

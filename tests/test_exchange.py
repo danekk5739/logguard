@@ -20,6 +20,12 @@ def test_missing_columns():
         exchange.read_users("Логин;ФИО;Активен\nx;y;Да\n")
 
 
+def test_empty_lines_and_column_order():
+    rows = exchange.read_devices("Тип;Код;Наименование;ИнвентарныйНомер;Участок\n\n;;;;\nнасос;P-1;Насос;;\n")
+    assert rows == [(4, {"Код": "P-1", "Наименование": "Насос", "Тип": "насос", "Участок": "",
+                         "ИнвентарныйНомер": ""})]
+
+
 def test_results_file_has_bom_crlf_and_header():
     text = exchange.write_results([{c: i for i, c in enumerate(exchange.RESULT_COLUMNS)}])
     assert text.startswith("﻿Код;Наименование;Дата;Проверка;") and text.endswith("0;1;2;3;4;5;6;7;8\r\n")
