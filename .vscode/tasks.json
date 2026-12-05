@@ -1,0 +1,109 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Запустить всё",
+      "type": "shell",
+      "command": "docker compose up --build -d",
+      "problemMatcher": []
+    },
+    {
+      "label": "Остановить всё",
+      "type": "shell",
+      "command": "docker compose down",
+      "problemMatcher": []
+    },
+    {
+      "label": "Пересоздать базу с нуля",
+      "type": "shell",
+      "command": "docker compose down -v && docker compose up --build -d",
+      "problemMatcher": []
+    },
+    {
+      "label": "Тесты (все, с базой)",
+      "type": "shell",
+      "command": "docker compose --profile test run --rm --build test",
+      "problemMatcher": [],
+      "group": "test"
+    },
+    {
+      "label": "Тесты (без базы, с покрытием)",
+      "type": "shell",
+      "command": ".venv/bin/python -m pytest -q --cov=app",
+      "problemMatcher": [],
+      "group": "test"
+    },
+    {
+      "label": "Линтер и ворота качества",
+      "type": "shell",
+      "command": ".venv/bin/flake8 app tests && .venv/bin/python scripts/quality_gate.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "Пайплайн локально (артефакты в dist/)",
+      "type": "shell",
+      "command": "sh scripts/pipeline.sh",
+      "problemMatcher": []
+    },
+    {
+      "label": "Проверить целостность журналов",
+      "type": "shell",
+      "command": "docker compose run --rm --no-deps app python -m app.main verify",
+      "problemMatcher": []
+    },
+    {
+      "label": "Поток событий с внедрёнными сбоями",
+      "type": "shell",
+      "command": "docker compose run --rm --no-deps app python -m app.main simulate --count 200 --seed 42",
+      "problemMatcher": []
+    },
+    {
+      "label": "Загрузить справочники из 1С",
+      "type": "shell",
+      "command": "docker compose run --rm --no-deps app python -m app.main import1c",
+      "problemMatcher": []
+    },
+    {
+      "label": "Выгрузить итоги проверки для 1С",
+      "type": "shell",
+      "command": "docker compose run --rm --no-deps app python -m app.main export1c",
+      "problemMatcher": []
+    },
+    {
+      "label": "Отчёт в консоль",
+      "type": "shell",
+      "command": "docker compose run --rm --no-deps app python -m app.main report",
+      "problemMatcher": []
+    },
+    {
+      "label": "Запросы для отчёта (db/queries.sql)",
+      "type": "shell",
+      "command": "set -a && . ./.env && set +a && docker compose exec -T db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$DB_PASSWORD\" -C -d logguard -W -i /dev/stdin < db/queries.sql",
+      "problemMatcher": []
+    },
+    {
+      "label": "Резервная копия БД",
+      "type": "shell",
+      "command": "set -a && . ./.env && set +a && docker compose exec -T db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$DB_PASSWORD\" -C -i /dev/stdin < db/backup.sql",
+      "problemMatcher": []
+    },
+    {
+      "label": "Восстановить БД из копии",
+      "type": "shell",
+      "command": "set -a && . ./.env && set +a && docker compose exec -T db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$DB_PASSWORD\" -C -i /dev/stdin < db/restore.sql",
+      "problemMatcher": []
+    },
+    {
+      "label": "Демонстрация подделки журналов (db/tamper_demo.sql)",
+      "type": "shell",
+      "command": "set -a && . ./.env && set +a && docker compose exec -T db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$DB_PASSWORD\" -C -d logguard -i /dev/stdin < db/tamper_demo.sql",
+      "problemMatcher": []
+    },
+    {
+      "label": "Собрать базу 1С",
+      "type": "shell",
+      "command": "sh 1c/build.sh",
+      "problemMatcher": []
+    }
+  ]
+}
