@@ -1,0 +1,124 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  # 1. Качество кода: стиль и сложность (flake8), ворота качества (закреплённые версии, нет секретов,
+  #    описания модулей). Если этап красный, следующие не запускаются.
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: flake8
+        run: flake8 app tests --tee --output-file=flake8.txt
+      - name: Ворота качества
+        run: python scripts/quality_gate.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-report
+          path: flake8.txt
+
+  # 2. Тесты без базы с покрытием (порог 85%) - отчёт JUnit и покрытие сохраняются артефактами
+  unit-tests:
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Тесты и покрытие
+        run: >-
+          pytest -q --junitxml=report-unit.xml --cov=app --cov-report=term
+          --cov-report=xml:coverage.xml --cov-report=html:htmlcov --cov-fail-under=85
+      - name: Ворота качества по отчётам
+        run: python scripts/quality_gate.py --coverage coverage.xml --junit report-unit.xml
+      - name: Итог в описание прогона
+        if: always()
+        run: python scripts/quality_gate.py --coverage coverage.xml --junit report-unit.xml >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            report-unit.xml
+            coverage.xml
+            htmlcov/
+
+  # 3. Все тесты на настоящем SQL Server 2022 (сервис-контейнер)
+  integration-tests:
+    needs: quality
+    runs-on: ubuntu-latest
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: CiPassword_2026
+        ports: ["1433:1433"]
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P CiPassword_2026 -C -Q 'SELECT 1'"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    env:
+      DB_HOST: localhost
+      DB_PORT: "1433"
+      DB_USER: sa
+      DB_PASSWORD: CiPassword_2026
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Все тесты на SQL Server
+        run: pytest -q --junitxml=report-integration.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-integration
+          path: report-integration.xml
+
+  # 4. Сборка: образ Docker, архив исходников, сведения о сборке и контрольные суммы SHA-256
+  build:
+    needs: [unit-tests, integration-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Версия
+        id: v
+        run: |
+          echo "version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' app/__init__.py)" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Образ Docker
+        run: |
+          docker build --build-arg VERSION=${{ steps.v.outputs.version }} --build-arg COMMIT=${{ steps.v.outputs.sha }} \
+            -t logguard:${{ steps.v.outputs.version }} .
+          mkdir -p dist
+          docker save logguard:${{ steps.v.outputs.version }} | gzip > dist/logguard-image-${{ steps.v.outputs.version }}.tar.gz
+      - name: Архив исходников, сведения о сборке, контрольные суммы
+        run: |
+          git archive --format=zip -o dist/logguard-${{ steps.v.outputs.version }}-src.zip HEAD
+          printf '{"name": "logguard", "version": "%s", "commit": "%s", "run": "%s", "built_at": "%s"}\n' \
+            "${{ steps.v.outputs.version }}" "${{ steps.v.outputs.sha }}" "${{ github.run_number }}" \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > dist/build-info.json
+          cd dist && sha256sum logguard-* build-info.json > SHA256SUMS && sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: logguard-${{ steps.v.outputs.version }}-${{ steps.v.outputs.sha }}
+          path: dist/
+          retention-days: 30
