@@ -31,55 +31,71 @@ def _params(kind):
     return PARAMS["контроллер"]
 
 
+TS = "%Y-%m-%dT%H:%M:%S"
+
+
+def _normal(rnd, code, kind, people):
+    """Обычная запись: показание (70%), авария (15%) или изменение настроек инженером (15%)."""
+    operators, engineers = people["operator"], people["engineer"]
+    roll = rnd.random()
+    if roll < 0.70:
+        key, title, lo, hi = rnd.choice(_params(kind))
+        return {"device": code, "actor": rnd.choice(operators), "action": "event",
+                "data": {"param": key, "value": round(rnd.uniform(lo, hi), 1), "unit": title.split(", ")[-1]}}
+    if roll < 0.85:
+        alarm, text = rnd.choice(ALARMS)
+        return {"device": code, "actor": rnd.choice(operators + engineers), "action": "alarm",
+                "data": {"code": alarm, "message": text}}
+    key, lo, hi = rnd.choice(SETTINGS)
+    return {"device": code, "actor": rnd.choice(engineers), "action": "config",
+            "data": {"param": key, "value": round(rnd.uniform(lo, hi), 1)}}
+
+
+def _broken_format(rnd, ev, clock):
+    broken = rnd.choice(["ts", "action", "data"])
+    if broken == "ts":
+        ev["ts"] = clock.strftime("%d.%m.%Y %H:%M")
+    elif broken == "action":
+        ev["action"] = "reboot"
+    else:
+        ev["data"] = "value=4.2"
+
+
+def _inject_fault(rnd, ev, code, clock, last, people):
+    fault = rnd.random()
+    if fault < 0.04:
+        if rnd.random() < 0.5:
+            ev.update(actor=rnd.choice(people["operator"]), action="config", data={"param": "setpoint", "value": 9.9})
+        else:
+            ev.update(actor=rnd.choice(people["auditor"]), action="event")
+    elif fault < 0.06:
+        ev["actor"] = rnd.choice(["guest", "service", "admin1"])
+    elif fault < 0.08 and code in last:
+        ev["ts"] = (last[code] - timedelta(minutes=rnd.randint(3, 50))).strftime(TS)
+    elif fault < 0.10:
+        _broken_format(rnd, ev, clock)
+    elif fault < 0.11:
+        ev["device"] = "P-999"
+
+
 def generate(count, devices, users, seed=17, start=datetime(2026, 12, 1, 8, 0)):
     """devices - список (код, тип); users - словарь логин -> роль. Возвращает список запросов на запись."""
     rnd = random.Random(seed)
     by_role = {}
     for login, role in sorted(users.items()):
         by_role.setdefault(role, []).append(login)
-    operators = by_role.get("operator") or sorted(users)
-    engineers = by_role.get("engineer") or operators
-    auditors = by_role.get("auditor") or operators
+    people = {"operator": by_role.get("operator") or sorted(users)}
+    people["engineer"] = by_role.get("engineer") or people["operator"]
+    people["auditor"] = by_role.get("auditor") or people["operator"]
     clock = start
-    last = {}
+    last = {}            # время последней записи устройства - чтобы «сбить часы» назад
     events = []
     for _ in range(count):
         clock += timedelta(seconds=rnd.randint(40, 420))
         code, kind = rnd.choice(devices)
-        roll = rnd.random()
-        if roll < 0.70:
-            key, title, lo, hi = rnd.choice(_params(kind))
-            ev = {"device": code, "actor": rnd.choice(operators), "action": "event",
-                  "data": {"param": key, "value": round(rnd.uniform(lo, hi), 1), "unit": title.split(", ")[-1]}}
-        elif roll < 0.85:
-            alarm, text = rnd.choice(ALARMS)
-            ev = {"device": code, "actor": rnd.choice(operators + engineers), "action": "alarm",
-                  "data": {"code": alarm, "message": text}}
-        else:
-            key, lo, hi = rnd.choice(SETTINGS)
-            ev = {"device": code, "actor": rnd.choice(engineers), "action": "config",
-                  "data": {"param": key, "value": round(rnd.uniform(lo, hi), 1)}}
-        ev["ts"] = clock.strftime("%Y-%m-%dT%H:%M:%S")
-        fault = rnd.random()
-        if fault < 0.04:
-            if rnd.random() < 0.5:
-                ev.update(actor=rnd.choice(operators), action="config", data={"param": "setpoint", "value": 9.9})
-            else:
-                ev.update(actor=rnd.choice(auditors), action="event")
-        elif fault < 0.06:
-            ev["actor"] = rnd.choice(["guest", "service", "admin1"])
-        elif fault < 0.08 and code in last:
-            ev["ts"] = (last[code] - timedelta(minutes=rnd.randint(3, 50))).strftime("%Y-%m-%dT%H:%M:%S")
-        elif fault < 0.10:
-            broken = rnd.choice(["ts", "action", "data"])
-            if broken == "ts":
-                ev["ts"] = clock.strftime("%d.%m.%Y %H:%M")
-            elif broken == "action":
-                ev["action"] = "reboot"
-            else:
-                ev["data"] = "value=4.2"
-        elif fault < 0.11:
-            ev["device"] = "P-999"
+        ev = _normal(rnd, code, kind, people)
+        ev["ts"] = clock.strftime(TS)
+        _inject_fault(rnd, ev, code, clock, last, people)
         try:
             moment = datetime.fromisoformat(ev["ts"])
         except ValueError:
