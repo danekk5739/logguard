@@ -10,9 +10,14 @@ COPY app ./app
 COPY db ./db
 COPY exchange ./exchange
 COPY tests ./tests
+COPY scripts ./scripts
 COPY pytest.ini setup.cfg ./
 
-ENV TZ_NAME=Europe/Kaliningrad PYTHONUNBUFFERED=1
+ARG VERSION=dev
+ARG COMMIT=unknown
+LABEL org.opencontainers.image.title="logguard" org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${COMMIT}"
+ENV TZ_NAME=Europe/Kaliningrad PYTHONUNBUFFERED=1 APP_VERSION=${VERSION} APP_COMMIT=${COMMIT}
 EXPOSE 8000
 
 # по умолчанию - HTTP API и веб-панель; команды: docker compose run --rm app python -m app.main ...

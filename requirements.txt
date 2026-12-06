@@ -8,6 +8,7 @@ pymssql==2.4.5
 
 # Тесты и проверка качества кода
 pytest==9.1.1
+pytest-cov==7.1.0
 hypothesis==6.170.17
 httpx==0.28.1
 flake8==7.4.1
