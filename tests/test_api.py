@@ -153,3 +153,11 @@ def test_report_counts_by_action(full):
     page = client_for(full).get("/report?date_from=2026-12-01&date_to=2026-12-02").text
     total = sum(r["total"] for r in rows.values())
     assert total == sum(len(full.entries(c)) for c in rows) and f"<td class=\"num\">{total}</td>" in page
+
+
+def test_human_readable_data():
+    from app.api import human
+    assert human({"param": "pressure", "value": 4.2, "unit": "бар"}) == "давление = 4.2 бар"
+    assert human({"param": "setpoint", "value": 5}) == "уставка = 5"
+    assert human({"code": 401, "message": "аварийный останов"}) == "код 401: аварийный останов"
+    assert human({"x": 1}) == '{"x": 1}' and human([1]) == "[1]"

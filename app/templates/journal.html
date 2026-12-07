@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Журнал {{ device.code }}{% endblock %}
 {% block content %}
+<div class="journal">
 <h1>Журнал <code class="big">{{ device.code }}</code> <span class="muted">{{ device.name }} · {{ device.kind }}{% if device.location %} · {{ device.location }}{% endif %}</span></h1>
 <div class="tabs">{% for c in devices %}<a href="/journal/{{ c }}" class="{{ 'on' if c == device.code }}">{{ c }}</a>{% endfor %}</div>
 {% if written is not none %}<div class="okmsg">Запись №{{ written }} добавлена в журнал и подписана.</div>{% endif %}
@@ -15,7 +16,7 @@
     {% for seq, msgs in missing.items() %}<tr class="badrow"><td class="num">{{ seq }}</td><td colspan="5"><b class="err">записи нет в журнале</b>{% for m in msgs %}<div class="err reason">{{ m }}</div>{% endfor %}</td></tr>{% endfor %}
     {% for e in entries %}
     <tr class="{{ 'badrow' if e.seq in marks }}"><td class="num">{{ e.seq }}</td><td class="nowrap">{{ e.ts|ts }}</td><td>{{ e.actor }}</td>
-      <td><span class="badge {{ e.action }}">{{ e.action|action_ru }}</span></td><td><code class="raw">{{ e.data|data }}</code>
+      <td><span class="badge {{ e.action }}">{{ e.action|action_ru }}</span></td><td><span title="{{ e.data|data }}">{{ e.data|human }}</span>
       {% for m in marks.get(e.seq, []) %}<div class="err reason">{{ m }}</div>{% endfor %}</td>
       <td><code title="{{ e.hash }}">{{ e.hash[:12] }}…</code></td></tr>
     {% else %}<tr><td colspan="6" class="muted">В журнале нет записей</td></tr>{% endfor %}
@@ -34,6 +35,7 @@
     <div><button>Записать в журнал</button></div>
   </form>
   <p class="muted note">Право на запись проверяется по роли: оператор — события и аварии, инженер — ещё и изменение настроек, аудитор — только чтение. Запись подписывается HMAC-SHA256 от предыдущей записи; изменить или удалить её потом нельзя.</p>
+</div>
 </div>
 </div>
 {% endblock %}

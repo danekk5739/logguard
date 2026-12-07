@@ -61,7 +61,8 @@ button.small { padding: 3px 10px; font-size: 12.5px; }
 code { font: 12px Menlo, monospace; background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
 code.big { font-size: 18px; }
 td code { white-space: nowrap; }
-code.raw { white-space: pre-wrap; word-break: break-all; }
+code.raw { white-space: pre-wrap; overflow-wrap: anywhere; }
+.journal .two { grid-template-columns: 2.2fr 1fr; }
 tr.badrow td { background: #fff4f3; }
 .off td { color: #9aa5b1; }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }

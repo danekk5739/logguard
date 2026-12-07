@@ -42,6 +42,23 @@ class Switch(BaseModel):
     active: bool
 
 
+PARAM_RU = {"pressure": "давление", "flow": "расход", "temp": "температура", "cpu": "загрузка ЦП",
+            "freq": "частота", "current": "ток", "setpoint": "уставка", "max_temp": "предел температуры",
+            "ramp_time": "время разгона"}
+
+
+def human(data):
+    """Данные записи для людей: «давление = 4.2 бар», «код 401: аварийный останов»; иначе - JSON."""
+    if not isinstance(data, dict):
+        return json.dumps(data, ensure_ascii=False)
+    if set(data) <= {"param", "value", "unit"} and "param" in data:
+        name = PARAM_RU.get(data["param"], data["param"])
+        return f"{name} = {data.get('value', '')} {data.get('unit', '')}".strip()
+    if set(data) == {"code", "message"}:
+        return f"код {data['code']}: {data['message']}"
+    return json.dumps(data, ensure_ascii=False)
+
+
 def problem_json(p):
     return {"seq": p.index, "kind": p.kind, "message": p.message}
 
@@ -67,6 +84,7 @@ def create_app(repo_factory, key, tz_name="Europe/Kaliningrad", now=None, skew_m
     env.filters["kind_ru"] = lambda k: journal.KINDS.get(k, k)
     env.filters["category_ru"] = lambda c: reports.CATEGORIES.get(c, c)
     env.filters["data"] = lambda d: json.dumps(d, ensure_ascii=False)
+    env.filters["human"] = human
 
     def local_now():
         return service.local_now(tz_name, clock)
