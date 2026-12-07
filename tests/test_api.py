@@ -18,7 +18,8 @@ def body(**kw):
 
 
 def test_health(repo):
-    assert client_for(repo).get("/api/health").json() == {"status": "ok", "version": "1.0.0"}
+    assert client_for(repo).get("/api/health").json() == {"status": "ok", "version": "1.1.0", "devices": 6,
+                                                          "entries": 0}
 
 
 def test_write_and_read_journal(repo):

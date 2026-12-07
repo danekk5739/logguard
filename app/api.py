@@ -116,7 +116,10 @@ def create_app(repo_factory, key, tz_name="Europe/Kaliningrad", now=None, skew_m
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "version": __version__}
+        with repo() as r:
+            rows = r.summary()
+        return {"status": "ok", "version": __version__, "devices": len(rows),
+                "entries": sum(x["entries"] for x in rows)}
 
     @app.get("/api/devices")
     def api_devices():
