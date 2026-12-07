@@ -15,7 +15,7 @@ import argparse
 import logging
 import sys
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -42,11 +42,15 @@ def cmd_init(settings, args):
 def cmd_simulate(settings, args):
     repo = repo_for(settings)
     devices = repo.devices()
-    if args.if_empty and any(repo.entries(code) for code in devices):
+    last = max((e[-1]["ts"] for e in (repo.entries(code) for code in devices) if e), default=None)
+    if args.if_empty and last:
         log.info("журналы уже заполнены - генератор не запускается")
         return
+    # поток продолжается после последней записи журналов: иначе почти всё было бы «раньше предыдущей»
+    start = datetime.fromisoformat(last) + timedelta(minutes=1) if last else simulate.START
     users = {u.login: u.role for u in repo.users().values() if u.active}
-    events = simulate.generate(args.count, [(d.code, d.kind) for d in devices.values()], users, seed=args.seed)
+    events = simulate.generate(args.count, [(d.code, d.kind) for d in devices.values()], users, seed=args.seed,
+                               start=start)
     stats = service.ingest(events, repo, settings.key(), now_for(settings))
     log.info("поток событий: %s (seed=%s), записано в журналы %s", args.count, args.seed, stats["принято"])
     for key, title in reports.CATEGORIES.items():

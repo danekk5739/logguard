@@ -28,6 +28,12 @@ def test_simulate_verify_and_report(cli, capsys, caplog):
     assert 150 < written < 200 and "записано в журналы" in caplog.text
     main.main(["simulate", "--if-empty"])
     assert sum(len(repo.entries(d)) for d in repo.devices()) == written
+    last = max(e["ts"] for d in repo.devices() for e in repo.entries(d))
+    rejected = len(repo.rejected(1000))
+    main.main(["simulate", "--count", "100", "--seed", "4"])            # продолжение после последней записи
+    added = sum(len(repo.entries(d)) for d in repo.devices()) - written
+    assert added > 80 and len(repo.rejected(1000)) - rejected == 100 - added
+    assert min(e["ts"] for d in repo.devices() for e in repo.entries(d)[-3:]) > last[:13]
     main.main(["verify"])
     out = capsys.readouterr().out
     assert "нарушена целостность: 0" in out and "ok   P-101" in out

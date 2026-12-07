@@ -78,7 +78,10 @@ def _inject_fault(rnd, ev, code, clock, last, people):
         ev["device"] = "P-999"
 
 
-def generate(count, devices, users, seed=17, start=datetime(2026, 12, 1, 8, 0)):
+START = datetime(2026, 12, 1, 8, 0)      # начало потока при первом запуске стенда
+
+
+def generate(count, devices, users, seed=17, start=START):
     """devices - список (код, тип); users - словарь логин -> роль. Возвращает список запросов на запись."""
     rnd = random.Random(seed)
     by_role = {}
